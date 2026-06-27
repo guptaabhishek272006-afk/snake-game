@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snake Game with Tail Cut</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: #222;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      background: #111;
+      border: 2px solid #fff;
+    }
+    #restartBtn {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background: #ff5722;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    #restartBtn:hover {
+      background: #e64a19;
+    }
+  </style>
+</head>
+<body>
+  <h1>Snake Game</h1>
+  <canvas id="gameCanvas" width="400" height="400"></canvas>
+  <button id="restartBtn">Restart Game</button>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const box = 20;
+
+    let snake, direction, food, score, game, speed, missedMoves, maxMissedMoves;
+
+    function initGame() {
+      snake = [{ x: 9 * box, y: 10 * box }];
+      direction = "RIGHT";
+      food = randomPosition();
+      score = 0;
+      speed = 100;
+      missedMoves = 0;
+      maxMissedMoves = 25; // threshold before man appears
+      clearInterval(game);
+      game = setInterval(draw, speed);
+    }
+
+    document.addEventListener("keydown", changeDirection);
+    document.getElementById("restartBtn").addEventListener("click", initGame);
+
+    function changeDirection(event) {
+      if (event.keyCode == 37 && direction != "RIGHT") direction = "LEFT";
+      else if (event.keyCode == 38 && direction != "DOWN") direction = "UP";
+      else if (event.keyCode == 39 && direction != "LEFT") direction = "RIGHT";
+      else if (event.keyCode == 40 && direction != "UP") direction = "DOWN";
+    }
+
+    function randomPosition() {
+      return {
+        x: Math.floor(Math.random() * 19 + 1) * box,
+        y: Math.floor(Math.random() * 19 + 1) * box
+      };
+    }
+
+    function drawGrid() {
+      ctx.strokeStyle = "#333";
+      for (let i = 0; i < canvas.width; i += box) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, canvas.height);
+        ctx.stroke();
+      }
+      for (let j = 0; j < canvas.height; j += box) {
+        ctx.beginPath();
+        ctx.moveTo(0, j);
+        ctx.lineTo(canvas.width, j);
+        ctx.stroke();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+
+      // Draw snake
+      for (let i = 0; i < snake.length; i++) {
+        ctx.fillStyle = i == 0 ? "lime" : "green";
+        ctx.fillRect(snake[i].x, snake[i].y, box, box);
+        ctx.strokeStyle = "black";
+        ctx.strokeRect(snake[i].x, snake[i].y, box, box);
+      }
+
+      // Draw food
+      ctx.fillStyle = "red";
+      ctx.fillRect(food.x, food.y, box, box);
+
+      // Snake movement
+      let snakeX = snake[0].x;
+      let snakeY = snake[0].y;
+
+      if (direction == "LEFT") snakeX -= box;
+      if (direction == "UP") snakeY -= box;
+      if (direction == "RIGHT") snakeX += box;
+      if (direction == "DOWN") snakeY += box;
+
+      // Check if snake eats food
+      if (snakeX == food.x && snakeY == food.y) {
+        score++;
+        food = randomPosition();
+        missedMoves = 0; // reset missed moves
+      } else {
+        snake.pop();
+        missedMoves++;
+      }
+
+      // Trigger man event if too many missed moves
+      if (missedMoves >= maxMissedMoves) {
+        triggerManEvent();
+        missedMoves = 0;
+      }
+
+      let newHead = { x: snakeX, y: snakeY };
+
+      // Game over conditions
+      if (
+        snakeX < 0 || snakeX >= canvas.width ||
+        snakeY < 0 || snakeY >= canvas.height ||
+        collision(newHead, snake)
+      ) {
+        clearInterval(game);
+        alert("Game Over! Your score: " + score);
+      } else {
+        snake.unshift(newHead);
+      }
+
+      // Score display
+      ctx.fillStyle = "white";
+      ctx.font = "20px Arial";
+      ctx.fillText("Score: " + score, box, box);
+    }
+
+    function collision(head, array) {
+      for (let i = 0; i < array.length; i++) {
+        if (head.x == array[i].x && head.y == array[i].y) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function triggerManEvent() {
+      // Draw the man (simple rectangle for now)
+      ctx.fillStyle = "blue";
+      ctx.fillRect(snake[snake.length - 1].x, snake[snake.length - 1].y, box, box);
+
+      // Cut 3 segments from tail
+      for (let i = 0; i < 3; i++) {
+        if (snake.length > 1) snake.pop();
+      }
+
+      alert("A man appeared and cut your snake’s tail!");
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
